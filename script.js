@@ -17,6 +17,7 @@ let selected=localStorage.getItem('ftbi.selected')||'四日市港';
 if(selected==='赤羽根港'){selected='衣浦港';localStorage.setItem('ftbi.selected',selected)}
 if(!points.some(p=>p.name===selected))selected=points[0].name;
 let offset=0,weather=null,marine=null,chosen=null,mapPref='すべて',mapType='すべて',bestWindows=[];
+try{const saved=sessionStorage.getItem('ftbi.reloadOffset');sessionStorage.removeItem('ftbi.reloadOffset');if(saved!==null&&/^\d+$/.test(saved))offset=Math.min(14,Number(saved))}catch(e){}
 let audioCtx=null,alarmEnabled=localStorage.getItem('ftbi.alarmEnabled')==='on';
 let quakeEnabled=localStorage.getItem('ftbi.quakeAlert')!=='off';
 function loadPoints(){try{const p=JSON.parse(localStorage.getItem('ftbi.points')||'null');if(Array.isArray(p)&&p.length){const migrated=p.filter(q=>q&&typeof q.name==='string').map(q=>({...q,...(CANDIDATES.find(c=>c.name===(q.name==='赤羽根港'?'衣浦港':q.name))||{})})).filter((q,i,a)=>a.findIndex(x=>x.name===q.name)===i);if(migrated.length){localStorage.setItem('ftbi.points',JSON.stringify(migrated));return migrated}}}catch(e){}return INITIAL.map(p=>({...p}))}
@@ -143,12 +144,12 @@ function windArrow(deg){if(deg==null||!Number.isFinite(Number(deg)))return'--';r
 function weatherIcon(c){if(c===0)return'☀️';if([1,2].includes(c))return'🌤️';if(c===3)return'☁️';if([45,48].includes(c))return'🌫️';if([51,53,55,61,63,65,80,81,82].includes(c))return'🌧️';if([95,96,99].includes(c))return'⛈️';return'☁️'}
 function weatherText(c){if(c===0)return'晴れ';if([1,2].includes(c))return'晴れ時々くもり';if(c===3)return'くもり';if([51,53,55,61,63,65,80,81,82].includes(c))return'雨';if([95,96,99].includes(c))return'雷雨';return'不明'}
 function val(o,k,h){const v=o?.hourly?.[k]?.[Math.max(0,Math.min(23,Math.round(h)))];return Number.isFinite(v)?v:null}
-let forecastRequest=0, forecastAbort=null;
+let forecastRequest=0, forecastAbort=null, forecastKey='', renderedDate='';
 async function fetchJSON(url,signal){const r=await fetch(url,{cache:'no-store',signal});if(!r.ok)throw Error('HTTP '+r.status);return r.json()}
 function normalizeWind(w){for(const k of ['wind_speed_10m','wind_gusts_10m']){const unit=w?.hourly_units?.[k];if(!Array.isArray(w?.hourly?.[k]))continue;if(unit==='km/h')w.hourly[k]=w.hourly[k].map(v=>Number.isFinite(v)?v/3.6:null);else if(unit!=='m/s')w.hourly[k]=w.hourly[k].map(()=>null)}return w}
 function validForecast(o,ds){return o&&Array.isArray(o.hourly?.time)&&o.hourly.time.length===24&&o.hourly.time.every((t,i)=>t===ds+'T'+String(i).padStart(2,'0')+':00')}
 async function fetchWeather(){
-  const id=++forecastRequest,p=point(),ds=ymd(date());forecastAbort?.abort();const ctrl=new AbortController();forecastAbort=ctrl;weather=marine=null;renderWeather();
+  const id=++forecastRequest,p=point(),ds=ymd(date()),key=p.name+'|'+ds;forecastAbort?.abort();const ctrl=new AbortController();forecastAbort=ctrl;if(key!==forecastKey){forecastKey=key;weather=marine=null}renderWeather();
   const wp=new URLSearchParams({latitude:p.lat,longitude:p.lon,timezone:'Asia/Tokyo',start_date:ds,end_date:ds,wind_speed_unit:'ms',hourly:'temperature_2m,precipitation,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,surface_pressure',daily:'sunrise,sunset'});
   const mp=new URLSearchParams({latitude:p.lat,longitude:p.lon,timezone:'Asia/Tokyo',start_date:ds,end_date:ds,hourly:'wave_height,sea_surface_temperature'});
   const timeout=setTimeout(()=>ctrl.abort(),15000);
@@ -186,7 +187,7 @@ function updateTideSummary(d){
     diff.textContent=`${delta>0?'↑':delta<0?'↓':'→'}${amount.toFixed(offset===0?1:0)}`;
   }
 }
-function render(){const p=point(),d=dayData(),dt=date(),age=moonAge(dt),phase=moonPhaseInfo(age);$('tideSource').textContent='気象庁 天文潮位：'+(window.JMA_TIDE_DATA?.[p.station]?.name||'不明')+'（予測・基準面上 cm）';$('dateButton').textContent=fmtDate(dt);$('prefName').textContent=p.prefecture;$('pointName').textContent=p.name;$('tideType').textContent=tideType(age);$('moonAge').textContent=age.toFixed(1);$('moonPhaseIcon').textContent=phase.icon;$('moonPhaseName').textContent=phase.name;$('moonAgeDetail').textContent=`月齢 ${age.toFixed(1)}`;const mt=moonTimes(dt,p.lat,p.lon);$('sunrise').textContent=weather?.daily?.sunrise?.[0]?hmDate(new Date(weather.daily.sunrise[0])):'--:--';$('sunset').textContent=weather?.daily?.sunset?.[0]?hmDate(new Date(weather.daily.sunset[0])):'--:--';$('moonrise').textContent=hmDate(mt.rise);$('moonset').textContent=hmDate(mt.set);updateTideSummary(d);$('scoreBadge').textContent='--';drawTide(d,[]);const g=$('pointGrid');g.innerHTML='';for(const q of points.slice(0,9)){const b=document.createElement('button');b.className='pointBtn'+(q.name===selected?' active':'');b.innerHTML=`${q.name}<span class="pin">☆</span><small>${q.prefecture.replace('県','')}</small>`;b.onclick=()=>{selected=q.name;localStorage.setItem('ftbi.selected',selected);render()};g.append(b)}fetchWeather();renderManage()}
+function render(){const p=point(),d=dayData(),dt=date(),age=moonAge(dt),phase=moonPhaseInfo(age);renderedDate=ymd(dt);$('tideSource').textContent='気象庁 天文潮位：'+(window.JMA_TIDE_DATA?.[p.station]?.name||'不明')+'（予測・基準面上 cm）';$('dateButton').textContent=fmtDate(dt);$('prefName').textContent=p.prefecture;$('pointName').textContent=p.name;$('tideType').textContent=tideType(age);$('moonAge').textContent=age.toFixed(1);$('moonPhaseIcon').textContent=phase.icon;$('moonPhaseName').textContent=phase.name;$('moonAgeDetail').textContent=`月齢 ${age.toFixed(1)}`;const mt=moonTimes(dt,p.lat,p.lon);$('sunrise').textContent=weather?.daily?.sunrise?.[0]?hmDate(new Date(weather.daily.sunrise[0])):'--:--';$('sunset').textContent=weather?.daily?.sunset?.[0]?hmDate(new Date(weather.daily.sunset[0])):'--:--';$('moonrise').textContent=hmDate(mt.rise);$('moonset').textContent=hmDate(mt.set);updateTideSummary(d);$('scoreBadge').textContent='--';drawTide(d,[]);const g=$('pointGrid');g.innerHTML='';for(const q of points.slice(0,9)){const b=document.createElement('button');b.className='pointBtn'+(q.name===selected?' active':'');b.innerHTML=`${q.name}<span class="pin">☆</span><small>${q.prefecture.replace('県','')}</small>`;b.onclick=()=>{selected=q.name;localStorage.setItem('ftbi.selected',selected);render()};g.append(b)}fetchWeather();renderManage()}
 function renderCandidates(){const prefs=['すべて','愛知県','三重県','静岡県'],types=['すべて','サーフ','河口','港','海釣り公園','堤防'];$('prefChips').innerHTML='';prefs.forEach(v=>{const b=document.createElement('button');b.className='chip'+(mapPref===v?' active':'');b.textContent=v==='すべて'?'全県':v.replace('県','');b.onclick=()=>{mapPref=v;renderCandidates()};$('prefChips').append(b)});$('typeChips').innerHTML='';types.forEach(v=>{const b=document.createElement('button');b.className='chip'+(mapType===v?' active':'');b.textContent=v;b.onclick=()=>{mapType=v;renderCandidates()};$('typeChips').append(b)});const list=$('spotList');list.innerHTML='';CANDIDATES.filter(p=>(mapPref==='すべて'||p.prefecture===mapPref)&&(mapType==='すべて'||p.type===mapType)).forEach(p=>{const b=document.createElement('button');b.className='spotItem'+(chosen?.name===p.name?' active':'');b.innerHTML=`<div><b>${p.name}</b><span>${p.prefecture} ${p.area}／${p.type}／潮位基準：${window.JMA_TIDE_DATA?.[p.station]?.name||'--'}</span></div>`;b.onclick=()=>{chosen=p;$('mapSpotName').textContent=p.name;$('mapSpotMeta').textContent=`潮位基準：${window.JMA_TIDE_DATA?.[p.station]?.name||'--'}`;$('registerMapSpot').disabled=false;$('openGoogleMap').disabled=false;renderCandidates()};list.append(b)})}
 function registerChosen(){if(!chosen)return;const exists=points.findIndex(p=>p.name===chosen.name);if(exists>=0){selected=chosen.name}else if(points.length<9){points.push({...chosen});selected=chosen.name}else{const idx=Math.max(0,points.findIndex(p=>p.name===selected));points[idx]={...chosen};selected=chosen.name}savePoints();localStorage.setItem('ftbi.selected',selected);$('mapDialog').close();render()}
 function renderManage(){const list=$('manageList');if(!list)return;list.innerHTML='';points.forEach((p,i)=>{const row=document.createElement('div');row.className='manageRow';const n=document.createElement('div');n.className='manageName';n.textContent=`${p.name}（潮位：${window.JMA_TIDE_DATA?.[p.station]?.name||'--'}）`;const del=document.createElement('button');del.type='button';del.className='deleteBtn';del.textContent='削除';del.disabled=points.length<=1;del.onclick=()=>{points.splice(i,1);if(!points.some(q=>q.name===selected))selected=points[0].name;savePoints();localStorage.setItem('ftbi.selected',selected);render()};row.append(n,del);list.append(row)})}
@@ -285,4 +286,48 @@ async function checkQuake(){
 }
 $('prevDay').onclick=()=>{offset=Math.max(0,offset-1);render()};$('nextDay').onclick=()=>{offset=Math.min(14,offset+1);render()};$('mapOpen').onclick=()=>{chosen=null;renderCandidates();$('mapDialog').showModal()};$('mapClose').onclick=()=>$('mapDialog').close();$('registerMapSpot').onclick=registerChosen;$('openGoogleMap').onclick=()=>{if(chosen)window.open(`https://www.google.com/maps?q=${chosen.lat},${chosen.lon}`,'_blank','noopener')};$('nearButton').onclick=()=>alert('現在地による並び替えはHTTPS公開時に使用できます');$('settingsOpen').onclick=()=>{$('settingsDialog').showModal();renderManage()};$('enableAlarm').onclick=enableAlarm;$('testQuakeAlert').onclick=runAlarmTest;$('quakeAlertToggle').checked=quakeEnabled;$('quakeAlertToggle').onchange=e=>{quakeEnabled=e.target.checked;localStorage.setItem('ftbi.quakeAlert',quakeEnabled?'on':'off');checkQuake()};$('quakeClose').onclick=()=>$('quakeAlert').hidden=true;$('resetPoints').onclick=()=>{points=INITIAL.map(p=>({...p}));selected='四日市港';savePoints();localStorage.setItem('ftbi.selected',selected);render()};$('favButton').onclick=()=>{};
 if(alarmEnabled&&$('quakeStatus'))$('alarmStatus').textContent='警報音：再有効化が必要';
-render();checkQuake();setInterval(checkQuake,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkQuake();render()}});window.addEventListener('online',()=>{checkQuake();render()});
+// Foreground refresh: preserve selected point, day, dialogs and an active safety alert.
+const AUTO_REFRESH_MS=60000;
+let lastRefresh=0, releaseCheckBusy=false;
+async function checkPublishedVersion(){
+  const current=document.querySelector('meta[name="ftbi-version"]')?.content;
+  if(!current||releaseCheckBusy||document.hidden)return;
+  releaseCheckBusy=true;
+  const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),10000);
+  try{
+    const url=new URL('index.html',location.href);
+    url.searchParams.set('_refresh',String(Date.now()));
+    const response=await fetch(url,{cache:'no-store',signal:ctrl.signal});
+    if(!response.ok)return;
+    const html=await response.text(),remote=new DOMParser().parseFromString(html,'text/html');
+    const latest=remote.querySelector('meta[name="ftbi-version"]')?.content;
+    if(!latest||latest===current)return;
+    const indicator=$('versionUpdate');
+    if(indicator)indicator.hidden=false;
+    // Reloading resets browser audio authorization; never interrupt alarms or settings.
+    if(document.hidden||!$('quakeAlert').hidden||document.querySelector('dialog[open]')||audioCtx?.state==='running')return;
+    try{sessionStorage.setItem('ftbi.reloadOffset',String(offset))}catch(e){}
+    const next=new URL(location.href);
+    if(next.searchParams.get('_v')===latest)return;
+    next.searchParams.set('_v',latest);
+    location.replace(next.href);
+  }catch(e){}finally{clearTimeout(timeout);releaseCheckBusy=false}
+}
+function autoRefresh(force=false){
+  if(document.hidden)return;
+  if(!force&&Date.now()-lastRefresh<AUTO_REFRESH_MS-1000)return;
+  lastRefresh=Date.now();
+  if(renderedDate!==ymd(date()))render();
+  else{updateTideSummary(dayData());fetchWeather()}
+  checkQuake();
+  checkPublishedVersion();
+}
+render();checkQuake();lastRefresh=Date.now();checkPublishedVersion();
+setInterval(()=>autoRefresh(),AUTO_REFRESH_MS);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoRefresh(true)});
+window.addEventListener('online',()=>autoRefresh(true));
+$('versionUpdate')?.addEventListener('click',()=>{
+  if(!$('quakeAlert').hidden)return;
+  try{sessionStorage.setItem('ftbi.reloadOffset',String(offset))}catch(e){}
+  const url=new URL(location.href);url.searchParams.set('_v',String(Date.now()));location.replace(url.href);
+});
