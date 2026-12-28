@@ -121,7 +121,7 @@ function drawTide(d,windows=[]){
   const nodes=tideNodes(d,dayData(1)),heights=nodes.map(n=>n[1]);const W=390,H=255,L=42,R=16,T=16,B=28,min=Math.floor((Math.min(...heights)-20)/50)*50,max=Math.ceil((Math.max(...heights)+20)/50)*50;
   const x=h=>L+h/24*(W-L-R),y=v=>T+(max-v)/(max-min)*(H-T-B);
   for(let cm=min;cm<=max;cm+=50){svg.append(svgEl('line',{x1:L,y1:y(cm),x2:W-R,y2:y(cm),stroke:'rgba(255,255,255,.18)','stroke-dasharray':'3 4'}));const tx=svgEl('text',{x:5,y:y(cm)+4,class:'axisText'});tx.textContent=`${cm}cm`;svg.append(tx)}
-  for(let h=0;h<=24;h+=3){svg.append(svgEl('line',{x1:x(h),y1:T,x2:x(h),y2:H-B,stroke:'rgba(255,255,255,.15)'}));const tx=svgEl('text',{x:x(h)-5,y:H-8,class:'axisText'});tx.textContent=h===24?'24時':h;svg.append(tx)}
+  for(let h=0;h<=24;h+=3){svg.append(svgEl('line',{x1:x(h),y1:T,x2:x(h),y2:H-B,stroke:'rgba(255,255,255,.15)'}));const tx=svgEl('text',{x:h===24?x(h)+5:x(h),y:H-8,class:'axisText','text-anchor':h===24?'end':'middle'});tx.textContent=h===24?'24時':h;svg.append(tx)}
   for(const w of windows){const x1=x(w.start),x2=x(w.end);svg.append(svgEl('rect',{x:x1,y:T,width:Math.max(2,x2-x1),height:H-T-B,class:'optimalBand'}));svg.append(svgEl('line',{x1:x1,y1:T,x2:x1,y2:H-B,class:'optimalLine'}));const tx=svgEl('text',{x:x1+3,y:T+12,class:'optimalLabel'});tx.textContent='おすすめ';svg.append(tx)}
   const markers=[
     {h:hourFromIso(weather?.daily?.sunrise?.[0]),c:'#ffd84a',label:'☀'},
