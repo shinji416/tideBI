@@ -11,12 +11,12 @@
 <link rel="preconnect" href="https://api.open-meteo.com">
 <link rel="preconnect" href="https://marine-api.open-meteo.com">
 <link rel="preconnect" href="https://api.p2pquake.net">
-<link rel="stylesheet" href="style.css" />
+<link rel="stylesheet" href="style.css?v=20261228" />
 </head>
 <body>
   <section id="quakeAlert" class="quakeAlert" aria-live="assertive" hidden>
     <div class="quakeBox">
-      <div class="quakeTitle">地震発生</div>
+      <div id="quakeTitle" class="quakeTitle">地震発生</div>
       <div id="quakeScale" class="quakeScale">震度--</div>
       <div id="quakeEpicenter" class="quakeEpicenter">震源：--</div>
       <div id="quakeMessage" class="quakeMessage">海岸・堤防・河口から離れてください</div>
@@ -43,8 +43,8 @@
     </section>
 
     <section class="statusStrip">
-      <div><b id="currentTide">--</b><span>現在潮位</span></div>
-      <div><b id="tideDiff">--</b><span>前回差</span></div>
+      <div><b id="currentTide">--</b><span>予測潮位</span></div>
+      <div><b id="tideDiff">--</b><span>1時間差</span></div>
       <div><b id="moonAge">--</b><span>月齢</span></div>
       <div><b id="sunrise">--:--</b><span>日の出</span></div>
       <div><b id="sunset">--:--</b><span>日の入</span></div>
@@ -54,6 +54,7 @@
 
     <section class="chartCard" aria-label="タイドグラフ">
       <div id="weatherWarning" class="weatherWarning" hidden></div>
+      <div id="tideSource" style="font-size:11px;color:#dcefff;padding:2px 6px"></div>
       <svg id="tideSvg" viewBox="0 0 390 255" preserveAspectRatio="none"></svg>
     </section>
 
@@ -64,7 +65,7 @@
     <section class="nowCard">
       <div class="weatherNow"><div id="weatherIcon">--</div><span id="weatherText">取得中</span><b id="temperature">--℃</b></div>
       <div class="metric"><span>風向</span><b id="windDir">--</b></div>
-      <div class="metric"><span>風速</span><b id="windSpeed">--</b></div>
+      <div class="metric"><span>風速 (m/s)</span><b id="windSpeed">--</b></div>
       <div class="metric"><span>波高</span><b id="waveHeight">--</b></div>
       <div class="metric"><span>水温</span><b id="waterTemp">--</b></div>
       <div class="moonBox" aria-label="月の情報">
@@ -74,6 +75,7 @@
       </div>
     </section>
 
+    <div id="quakeMonitor" style="font-size:12px;padding:4px 8px;color:#ffd84a">地震・津波：確認中</div>
     <section class="pointsPanel">
       <div id="pointGrid" class="pointGrid"></div>
     </section>
@@ -107,12 +109,12 @@
           <strong>地震・津波アラート</strong><span class="quakeSub">釣り場安全</span>
           <label class="switchLine"><input id="quakeAlertToggle" type="checkbox"> ON</label>
         </div>
-        <p>震度3以上、または津波情報がある場合に、赤い全画面警告を表示します。</p>
+        <p>近隣で震度3以上、または津波警報・注意報を確認した場合に警告します。画面表示中のみの補助機能です。公式情報・緊急速報メールを優先してください。 <a href="https://www.jma.go.jp/bosai/" target="_blank" rel="noopener" style="color:#fff600">気象庁防災情報</a></p>
         <div class="quakeButtons">
           <button id="enableAlarm" type="button" class="wideBtn warningBtn">警報音を有効化</button>
           <button id="testQuakeAlert" type="button" class="wideBtn dangerBtn">警報テスト</button>
         </div>
-        <div id="quakeStatus" class="quakeStatus">地震情報：待機中</div>
+        <div id="quakeStatus" class="quakeStatus">地震情報：待機中</div><div id="alarmStatus" class="quakeStatus">警報音：未有効化</div>
       </div>
 
       <div id="manageList" class="manageList"></div>
@@ -121,7 +123,8 @@
     </form>
   </dialog>
 
-<script src="tide-data.js"></script>
-<script src="script.js"></script>
+<script src="tide-data.js?v=20261228"></script>
+<script src="tide-data-2027.js?v=20261228"></script>
+<script src="script.js?v=20261228"></script>
 </body>
 </html>
