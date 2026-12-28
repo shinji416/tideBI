@@ -202,3 +202,11 @@ body{display:block;overflow-x:hidden;overflow-y:auto}
   .moonBox strong{font-size:10px}
 }
 @media(max-width:330px){.brand span{font-size:9px}.brand{gap:2px}.brandIcon{width:20px;height:20px}.hourlyGrid{grid-template-columns:34px repeat(9,minmax(0,1fr))}}
+
+/* Compact S/T TIDE BI wordmark: preserve the header controls at phone widths. */
+.brand{gap:5px;align-items:center}
+.brandWordmark{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-width:0;gap:1px;line-height:1}
+.brand .brandMonogram{color:#ffc24a;font-size:10px;font-weight:900;font-style:italic;letter-spacing:.12em;text-shadow:0 0 6px rgba(255,171,44,.25)}
+.brand .brandName{font-size:clamp(10px,3.3vw,15px);font-weight:950;letter-spacing:.015em;color:#f3faff;line-height:1.05}
+@media(max-width:360px){.brand{gap:3px}.brand .brandMonogram{font-size:9px}.brand .brandName{font-size:11px}}
+@media(max-width:330px){.brand{gap:2px}.brand .brandName{font-size:10px}}
