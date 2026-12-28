@@ -4,7 +4,8 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#000000" />
-<title>Fishing Tide BI サーフ強化版</title>
+<meta name="ftbi-version" content="20261228-auto1" />
+<title>S/T TIDE BI</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
@@ -75,7 +76,10 @@
       </div>
     </section>
 
-    <div id="quakeMonitor" style="font-size:12px;padding:4px 8px;color:#ffd84a">地震・津波：確認中</div>
+    <div style="display:flex;align-items:center;flex-wrap:wrap;min-width:0">
+      <div id="quakeMonitor" style="font-size:12px;padding:4px 8px;color:#ffd84a">地震・津波：確認中</div>
+      <button id="versionUpdate" type="button" hidden style="font-size:10px;color:#ffd84a;background:#0b1825;border:1px solid #355d7c;border-radius:6px;padding:3px 5px">新バージョン・再読込</button>
+    </div>
     <section class="pointsPanel">
       <div id="pointGrid" class="pointGrid"></div>
     </section>
@@ -125,6 +129,6 @@
 
 <script src="tide-data.js?v=20261228"></script>
 <script src="tide-data-2027.js?v=20261228"></script>
-<script src="script.js?v=20261228-tide4"></script>
+<script src="script.js?v=20261228-auto1"></script>
 </body>
 </html>
